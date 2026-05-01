@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CineTrack{% endblock %} — Movie Tracker</title>
+  <meta name="description" content="CS348 Movie/Entertainment Tracker — track what you watch, rate movies, and explore your watchlist."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="navbar-brand">
+    <span>🎬</span>CineTrack
+  </a>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}"
+       class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+      🏠 Dashboard
+    </a>
+    <a href="{{ url_for('watchlist') }}"
+       class="nav-link {% if request.endpoint in ['watchlist','add_entry','edit_entry'] %}active{% endif %}">
+      📋 Watchlist
+    </a>
+    <a href="{{ url_for('report') }}"
+       class="nav-link {% if request.endpoint == 'report' %}active{% endif %}">
+      📊 Report
+    </a>
+  </div>
+</nav>
+
+<div class="container">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+</div>
+</body>
+</html>

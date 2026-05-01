@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Edit Watchlist Entry{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>✏️ Edit Entry</h1>
+    <p>Update the status, rating, or notes for <strong>{{ entry.movie_title }}</strong> ({{ entry.user_name }}).</p>
+</div>
+
+<div class="card">
+    <form method="POST" action="{{ url_for('edit_entry', watch_id=entry.watch_id) }}">
+        <div class="form-grid">
+
+            <!-- Status -->
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status" required>
+                    <option value="Want to Watch" {% if entry.status=='Want to Watch' %}selected{% endif %}>☆ Want to
+                        Watch</option>
+                    <option value="Watching" {% if entry.status=='Watching' %}selected{% endif %}>▶ Watching</option>
+                    <option value="Watched" {% if entry.status=='Watched' %}selected{% endif %}>✓ Watched</option>
+                </select>
+            </div>
+
+            <!-- Watch date -->
+            <div class="form-group">
+                <label for="watch_date">Date Watched</label>
+                <input type="date" id="watch_date" name="watch_date" value="{{ entry.watch_date or '' }}" />
+            </div>
+
+            <!-- User rating -->
+            <div class="form-group">
+                <label for="user_rating">Your Rating (0–10)</label>
+                <input type="number" id="user_rating" name="user_rating" min="0" max="10" step="0.1"
+                    value="{{ entry.user_rating or '' }}" placeholder="e.g. 8.5" />
+            </div>
+
+            <!-- Notes -->
+            <div class="form-group full">
+                <label for="notes">Notes</label>
+                <textarea id="notes" name="notes" placeholder="What did you think?">{{ entry.notes or '' }}</textarea>
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+            <a href="{{ url_for('watchlist') }}" class="btn btn-secondary">✕ Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Watchlist{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📋 Watchlist</h1>
+    <p>Add, edit, and delete your movie tracking entries.</p>
+</div>
+
+<div class="toolbar">
+    <h2>All Entries ({{ entries|length }})</h2>
+    <a href="{{ url_for('add_entry') }}" class="btn btn-primary">+ Add Entry</a>
+</div>
+
+{% if users %}
+<div class="card" style="margin-bottom:1.25rem;padding:1rem 1.25rem;">
+    <h3 style="margin:0 0 0.5rem 0;font-size:1rem;">Bulk update (Stage 3 — transaction)</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 0.75rem 0;">
+        Runs <code>SELECT … FOR UPDATE</code> then <code>UPDATE</code> under <strong>READ COMMITTED</strong> for all
+        <em>Watching</em> rows for the chosen user (safe concurrent narrative for your demo).
+    </p>
+    <form action="{{ url_for('promote_watching_bulk') }}" method="POST"
+        onsubmit="return confirm('Mark every “Watching” entry as “Watched” for this user?');"
+        style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
+        <div class="form-group" style="margin:0;min-width:200px;">
+            <label for="promote_user_id">User</label>
+            <select id="promote_user_id" name="user_id" required>
+                <option value="">Select user…</option>
+                {% for u in users %}
+                <option value="{{ u.user_id }}">{{ u.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-warning">Mark all Watching → Watched</button>
+    </form>
+</div>
+{% endif %}
+
+{% if entries %}
+<div class="table-wrapper card" style="padding:0;">
+    <table>
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Movie</th>
+                <th>Genre</th>
+                <th>Year</th>
+                <th>Status</th>
+                <th>Date Watched</th>
+                <th>Your Rating</th>
+                <th>Notes</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in entries %}
+            <tr>
+                <td>{{ e.user_name }}</td>
+                <td><strong>{{ e.movie_title }}</strong></td>
+                <td>{{ e.genre }}</td>
+                <td>{{ e.release_year }}</td>
+                <td>
+                    {% if e.status == 'Watched' %}
+                    <span class="badge badge-watched">✓ Watched</span>
+                    {% elif e.status == 'Watching' %}
+                    <span class="badge badge-watching">▶ Watching</span>
+                    {% else %}
+                    <span class="badge badge-want">☆ Want to Watch</span>
+                    {% endif %}
+                </td>
+                <td>{{ e.watch_date or '—' }}</td>
+                <td>
+                    {% if e.user_rating %}
+                    <span class="rating-stars">★</span> {{ "%.1f"|format(e.user_rating) }}
+                    {% else %}—{% endif %}
+                </td>
+                <td style="max-width:180px; color:var(--text-muted); font-size:0.82rem;">
+                    {{ e.notes or '—' }}
+                </td>
+                <td>
+                    <div style="display:flex;gap:0.4rem;">
+                        <a href="{{ url_for('edit_entry', watch_id=e.watch_id) }}" class="btn btn-warning btn-sm">✏
+                            Edit</a>
+                        <form action="{{ url_for('delete_entry', watch_id=e.watch_id) }}" method="POST"
+                            onsubmit="return confirm('Delete this entry?')">
+                            <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <div class="icon">🎬</div>
+    <p>No watchlist entries yet. <a href="{{ url_for('add_entry') }}" style="color:var(--accent)">Add one now!</a></p>
+</div>
+{% endif %}
+{% endblock %}

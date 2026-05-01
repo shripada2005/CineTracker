@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📊 Watchlist Report</h1>
+    <p>Filter entries and view statistics. All filter options are loaded from the database.</p>
+</div>
+
+<!-- Filter Panel -->
+<div class="filter-panel">
+    <h2>🔍 Filter Options</h2>
+    <form method="GET" action="{{ url_for('report') }}" id="filterForm">
+        <div class="filter-grid">
+
+            <!-- Genre — loaded dynamically from Genres table -->
+            <div class="form-group">
+                <label for="genre_id">Genre</label>
+                <select id="genre_id" name="genre_id">
+                    <option value="">All Genres</option>
+                    {% for g in genres %}
+                    <option value="{{ g.genre_id }}" {% if sel_genre_id and sel_genre_id|int==g.genre_id %}selected{%
+                        endif %}>
+                        {{ g.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small style="color:var(--text-muted);font-size:0.75rem;">From <code>Genres</code> table</small>
+            </div>
+
+            <!-- Status -->
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">All Statuses</option>
+                    <option value="Watched" {% if sel_status=='Watched' %}selected{% endif %}>✓ Watched</option>
+                    <option value="Watching" {% if sel_status=='Watching' %}selected{% endif %}>▶ Watching</option>
+                    <option value="Want to Watch" {% if sel_status=='Want to Watch' %}selected{% endif %}>☆ Want to
+                        Watch</option>
+                </select>
+            </div>
+
+            <!-- Release year range -->
+            <div class="form-group">
+                <label for="year_min">Release Year — From</label>
+                <input type="number" id="year_min" name="year_min" placeholder="e.g. 1990" min="1888" max="2099"
+                    value="{{ sel_year_min or '' }}" />
+            </div>
+
+            <div class="form-group">
+                <label for="year_max">Release Year — To</label>
+                <input type="number" id="year_max" name="year_max" placeholder="e.g. 2024" min="1888" max="2099"
+                    value="{{ sel_year_max or '' }}" />
+            </div>
+
+            <!-- User rating range -->
+            <div class="form-group">
+                <label for="rating_min">User Rating — Min</label>
+                <input type="number" id="rating_min" name="rating_min" min="0" max="10" step="0.1"
+                    placeholder="e.g. 7.0" value="{{ sel_rating_min or '' }}" />
+            </div>
+
+            <div class="form-group">
+                <label for="rating_max">User Rating — Max</label>
+                <input type="number" id="rating_max" name="rating_max" min="0" max="10" step="0.1"
+                    placeholder="e.g. 10.0" value="{{ sel_rating_max or '' }}" />
+            </div>
+
+        </div>
+
+        <div class="form-actions" style="margin-top:1.25rem;">
+            <button type="submit" class="btn btn-primary">🔍 Generate Report</button>
+            <a href="{{ url_for('report') }}" class="btn btn-secondary">✕ Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- Results -->
+{% if filtered %}
+{% if stats %}
+<!-- Statistics strip -->
+<div class="stats-strip">
+    <div class="stats-item">
+        <div class="val">{{ stats.total_entries }}</div>
+        <div class="lbl">Total Entries</div>
+    </div>
+    <div class="stats-item">
+        <div class="val">{{ stats.avg_user_rating or '—' }}</div>
+        <div class="lbl">Avg User Rating</div>
+    </div>
+    <div class="stats-item">
+        <div class="val">{{ stats.avg_duration or '—' }}</div>
+        <div class="lbl">Avg Duration (min)</div>
+    </div>
+    <div class="stats-item">
+        <div class="val">{{ stats.cnt_watched }}</div>
+        <div class="lbl">Watched</div>
+    </div>
+    <div class="stats-item">
+        <div class="val">{{ stats.cnt_watching }}</div>
+        <div class="lbl">Watching</div>
+    </div>
+    <div class="stats-item">
+        <div class="val">{{ stats.cnt_want }}</div>
+        <div class="lbl">Want to Watch</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Data table -->
+{% if entries %}
+<div class="toolbar">
+    <h2>Matching Entries ({{ entries|length }})</h2>
+</div>
+<div class="table-wrapper card" style="padding:0;">
+    <table>
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Movie</th>
+                <th>Genre</th>
+                <th>Year</th>
+                <th>Director</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Date Watched</th>
+                <th>Your Rating</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in entries %}
+            <tr>
+                <td>{{ e.user_name }}</td>
+                <td><strong>{{ e.movie_title }}</strong></td>
+                <td>{{ e.genre }}</td>
+                <td>{{ e.release_year }}</td>
+                <td>{{ e.director }}</td>
+                <td>{{ e.duration_minutes }} min</td>
+                <td>
+                    {% if e.status == 'Watched' %}
+                    <span class="badge badge-watched">✓ Watched</span>
+                    {% elif e.status == 'Watching' %}
+                    <span class="badge badge-watching">▶ Watching</span>
+                    {% else %}
+                    <span class="badge badge-want">☆ Want to Watch</span>
+                    {% endif %}
+                </td>
+                <td>{{ e.watch_date or '—' }}</td>
+                <td>
+                    {% if e.user_rating %}
+                    <span class="rating-stars">★</span> {{ "%.1f"|format(e.user_rating) }}
+                    {% else %}—{% endif %}
+                </td>
+                <td style="max-width:160px;color:var(--text-muted);font-size:0.82rem;">{{ e.notes or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <div class="icon">🔎</div>
+    <p>No entries match these filters. Try broadening your search.</p>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card empty-state">
+    <div class="icon">📊</div>
+    <p>Set filters above and click <strong>Generate Report</strong> to see results.</p>
+</div>
+{% endif %}
+
+{% endblock %}
